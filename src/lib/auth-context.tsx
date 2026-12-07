@@ -1,6 +1,11 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 
 export type AccountStatus = "none" | "pending" | "rejected" | "approved";
+export type Role = "attorney" | "owner";
+
+/** Where each role lands after signing in. */
+export const homeFor = (role: Role) => (role === "owner" ? "/directory/analytics" : "/dashboard");
+export const signInFor = (role: Role) => (role === "owner" ? "/directory/sign-in" : "/sign-in");
 
 export interface FirmDetails {
   fullName: string;
@@ -22,6 +27,7 @@ interface AuthState {
   twoFactorMethod: "email" | "text";
   rejectionReason: string;
   lastLogoutReason: "manual" | "inactivity" | null;
+  role: Role;
 }
 
 interface AuthContextValue extends AuthState {
@@ -30,7 +36,7 @@ interface AuthContextValue extends AuthState {
   resubmitFirmDetails: (details: FirmDetails) => void;
   simulateApprove: () => void;
   simulateReject: (reason: string) => void;
-  signIn: (email: string, password: string) => void;
+  signIn: (email: string, password: string, role?: Role) => void;
   completeTwoFactor: () => void;
   setTwoFactorMethod: (method: "email" | "text") => void;
   completeOnboarding: () => void;
@@ -50,6 +56,7 @@ const defaultState: AuthState = {
   rejectionReason:
     "We could not verify your office address. Please add the suite number and ZIP code, then resubmit.",
   lastLogoutReason: null,
+  role: "attorney",
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -98,10 +105,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       simulateApprove: () => setState((s) => ({ ...s, accountStatus: "approved" })),
       simulateReject: (reason) =>
         setState((s) => ({ ...s, accountStatus: "rejected", rejectionReason: reason })),
-      signIn: (email, password) => {
+      signIn: (email, password, role = "attorney") => {
         setPendingIdentifier(email);
         setState((s) => ({
           ...s,
+          role,
           user: { email, password, firm: s.user?.firm },
           accountStatus: s.accountStatus === "none" ? "approved" : s.accountStatus,
         }));

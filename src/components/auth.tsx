@@ -298,7 +298,7 @@ export function ResendLine() {
 }
 
 /** Toasts render into document.body, so they always sit in the viewport corner. */
-export function Toast({ title, tone = "success", icon = "circle-check", onClose, duration = 3200 }: { title: string; tone?: string; icon?: string; onClose: () => void; duration?: number }) {
+export function Toast({ title, text, tone = "success", icon = "circle-check", onClose, duration = 3200 }: { title: string; text?: string; tone?: string; icon?: string; onClose: () => void; duration?: number }) {
   useLayoutEffect(() => {
     const t = setTimeout(onClose, duration);
     return () => clearTimeout(t);
@@ -307,7 +307,7 @@ export function Toast({ title, tone = "success", icon = "circle-check", onClose,
     <div className="toast-region cw-toast-region">
       <div className="toast" role="status" data-tone={tone}>
         <Icon name={icon} />
-        <div className="toast-content"><p className="toast-title">{title}</p></div>
+        <div className="toast-content"><p className="toast-title">{title}</p>{text && <p className="toast-text">{text}</p>}</div>
       </div>
     </div>,
     document.body,

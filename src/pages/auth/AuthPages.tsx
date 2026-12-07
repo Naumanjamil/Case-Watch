@@ -12,17 +12,18 @@ import {
   Toast,
   passwordChecks,
 } from "../../components/auth";
-import { useAuth, type FirmDetails as Firm } from "../../lib/auth-context";
+import { homeFor, signInFor, useAuth, type FirmDetails as Firm, type Role } from "../../lib/auth-context";
 
-function SignInCard({ note }: { note?: boolean }) {
+function SignInCard({ note, role = "attorney" }: { note?: boolean; role?: Role }) {
   const navigate = useNavigate();
-  const { signIn, user } = useAuth();
-  const [email, setEmail] = useState(user?.email ?? "jordan@colelaw.com");
+  const { signIn, user, role: lastRole } = useAuth();
+  const owner = role === "owner";
+  const [email, setEmail] = useState((lastRole === role && user?.email) || (owner ? "marcus.hale@texasspine.com" : "jordan@colelaw.com"));
   const [password, setPassword] = useState("");
   const [error, setError] = useState(false);
 
   function finish() {
-    signIn(email, password);
+    signIn(email, password, role);
     navigate("/two-factor");
   }
 
@@ -46,7 +47,7 @@ function SignInCard({ note }: { note?: boolean }) {
           <label className="field-label" htmlFor="si-email">Email address</label>
           <div className="input">
             <Icon name="mail" />
-            <input id="si-email" type="email" placeholder="name@lawfirm.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <input id="si-email" type="email" placeholder={owner ? "name@company.com" : "name@lawfirm.com"} value={email} onChange={(e) => setEmail(e.target.value)} />
           </div>
         </div>
         <div className={`field${error ? " fl-invalid" : ""}`}>
@@ -70,32 +71,40 @@ function SignInCard({ note }: { note?: boolean }) {
           onDone={finish}
         />
       </form>
-      {!note && (
+      {!note && !owner && (
         <p className="fl-foot">
           Are you an attorney? <Link className="link" to="/create-account">Request access</Link>
+          <br />
+          Manage a provider directory? <Link className="link" to="/directory/sign-in">Directory owner sign in</Link>
+        </p>
+      )}
+      {!note && owner && (
+        <p className="fl-foot">
+          Directory owner accounts are set up by Case Watch. <Link className="link" to="/sign-in">Attorney sign in</Link>
         </p>
       )}
     </div>
   );
 }
 
-export function SignIn() {
+export function SignIn({ role = "attorney" }: { role?: Role }) {
   return (
     <>
       <DesignStyles board="FL-L01-Sign-in" />
       <AuthFrame>
-        <SignInCard />
+        <SignInCard key={role} role={role} />
       </AuthFrame>
     </>
   );
 }
 
 export function SignedOut() {
+  const { role } = useAuth();
   return (
     <>
       <DesignStyles board="FL-L18-Signed-out" />
       <AuthFrame>
-        <SignInCard note />
+        <SignInCard key={role} note role={role} />
       </AuthFrame>
     </>
   );
@@ -551,9 +560,14 @@ export function ForgotPassword() {
   );
 }
 
+function maskedEmail(role: Role) {
+  return role === "owner" ? "m•••@texasspine.com" : "j•••@colelaw.com";
+}
+
 function BackToSignIn() {
+  const { role } = useAuth();
   return (
-    <Link className="btn btn-ghost fl-wide fl-tert" to="/sign-in" style={{ textDecoration: "none" }}>
+    <Link className="btn btn-ghost fl-wide fl-tert" to={signInFor(role)} style={{ textDecoration: "none" }}>
       <Icon name="arrow-left" />Back to sign in
     </Link>
   );
@@ -658,7 +672,7 @@ export function OkBurst() {
 
 export function PasswordUpdated() {
   const navigate = useNavigate();
-  const { completeOnboarding } = useAuth();
+  const { completeOnboarding, role } = useAuth();
   return (
     <>
       <DesignStyles board="FL-L09-Password-updated" />
@@ -669,8 +683,8 @@ export function PasswordUpdated() {
             <h1>Password updated</h1>
             <p>You’re signed in with your new password.</p>
           </div>
-          <button type="button" className="btn btn-primary fl-wide" onClick={() => { completeOnboarding(); navigate("/dashboard"); }}>
-            Go to dashboard
+          <button type="button" className="btn btn-primary fl-wide" onClick={() => { completeOnboarding(); navigate(homeFor(role)); }}>
+            {role === "owner" ? "Go to analytics" : "Go to dashboard"}
           </button>
         </div>
       </AuthFrame>
@@ -680,7 +694,7 @@ export function PasswordUpdated() {
 
 export function TwoFactorChoose() {
   const navigate = useNavigate();
-  const { twoFactorMethod, setTwoFactorMethod } = useAuth();
+  const { twoFactorMethod, setTwoFactorMethod, role } = useAuth();
   return (
     <>
       <DesignStyles board="FL-L16-A1-Choose-method" />
@@ -698,7 +712,7 @@ export function TwoFactorChoose() {
                   <input type="radio" name="otp" checked={twoFactorMethod === "email"} onChange={() => setTwoFactorMethod("email")} />
                   <span className="radio-box"></span>
                   <Icon name="mail" />
-                  <span className="check-text"><span>Email</span><span className="check-desc">Send a code to j•••@colelaw.com</span></span>
+                  <span className="check-text"><span>Email</span><span className="check-desc">Send a code to {maskedEmail(role)}</span></span>
                 </label>
                 <label className="radio">
                   <input type="radio" name="otp" checked={twoFactorMethod === "text"} onChange={() => setTwoFactorMethod("text")} />
@@ -720,11 +734,11 @@ export function TwoFactorChoose() {
 export function TwoFactorVerify() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const { setTwoFactorMethod, completeTwoFactor } = useAuth();
+  const { setTwoFactorMethod, completeTwoFactor, role } = useAuth();
   const method = params.get("method") === "text" ? "text" : "email";
   const [code, setCode] = useState("");
   const [toast, setToast] = useState<string | null>(null);
-  const target = method === "email" ? "j•••@colelaw.com" : "(•••) •••-0142";
+  const target = method === "email" ? maskedEmail(role) : "(•••) •••-0142";
 
   useEffect(() => {
     setTwoFactorMethod(method);
@@ -750,7 +764,7 @@ export function TwoFactorVerify() {
               e.preventDefault();
               if (code.length < 6) return;
               completeTwoFactor();
-              navigate("/dashboard");
+              navigate(homeFor(role));
             }}
           >
             <div className="field"><CodeInput value={code} onChange={setCode} /></div>
