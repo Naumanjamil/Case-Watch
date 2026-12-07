@@ -28,7 +28,7 @@ function readPin() {
   }
 }
 
-/** The Directory Owner portal frame: Analytics, Providers and Notifications, with Settings in the footer. */
+/** The Directory Owner portal frame: Analytics & Reporting, Providers and Notifications, with Settings in the footer. */
 export function DirectoryShell({ children, overlay }: { children: React.ReactNode; overlay?: React.ReactNode }) {
   const { logout } = useAuth();
   const [pinned, setPinned] = useState(readPin);
@@ -53,7 +53,7 @@ export function DirectoryShell({ children, overlay }: { children: React.ReactNod
         <div>
           <div className="sidebar-label">Workspace</div>
           <nav className="sidebar-nav" aria-label="Workspace">
-            <NavItem to="/directory/analytics" icon="activity" label="Analytics" />
+            <NavItem to="/directory/analytics" icon="activity" label="Analytics & Reporting" />
             <NavItem to="/directory/providers" icon="building-2" label="Providers" />
             <NavItem to="/directory/notifications" icon="bell" label="Notifications" dot={unread} />
           </nav>

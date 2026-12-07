@@ -87,7 +87,7 @@ export default function App() {
       <Route path="/directory/sign-in" element={<SignIn role="owner" />} />
       <Route path="/directory" element={<Navigate to="/directory/analytics" replace />} />
       <Route path="/directory/analytics" element={owner(<Analytics />)} />
-      <Route path="/directory/analytics/:tab" element={owner(<Analytics />)} />
+      <Route path="/directory/analytics/*" element={<Navigate to="/directory/analytics" replace />} />
       <Route path="/directory/providers" element={owner(<Providers />)} />
       <Route path="/directory/providers/import" element={owner(<ImportProviders />)} />
       <Route path="/directory/providers/:providerId" element={owner(<ProviderDetail />)} />

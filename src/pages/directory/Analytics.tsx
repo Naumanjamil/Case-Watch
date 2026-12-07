@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { DirectoryShell } from "../../components/DirectoryShell";
 import { useEscape, useOutsideClose } from "../../components/AppShell";
 import { OutcomeBar, TotalsNote } from "../../components/directory";
@@ -7,8 +7,6 @@ import { DesignStyles, Icon } from "../../design/DesignStyles";
 import { useDirectory } from "../../lib/directory-context";
 import { ATTORNEYS, ATTORNEYS_TOTAL, REFERRALS_OVER_TIME, SPECIALTIES, firmOf, initials, pct, total, type Provider } from "../../lib/directory-data";
 
-type Tab = "overview" | "providers" | "attorneys" | "directories";
-const TABS: [Tab, string][] = [["overview", "Overview"], ["providers", "Providers"], ["attorneys", "Attorneys"], ["directories", "Directories"]];
 const RANGES = [["7", "Last 7 days"], ["30", "Last 30 days"], ["90", "Last 90 days"], ["365", "This year"], ["custom", "Custom range"]] as const;
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
@@ -45,7 +43,7 @@ function useAnalytics() {
     return [...m.entries()].map(([name, referrals]) => {
       const meta = ATTORNEYS.find((a) => a.name === name);
       return { name, referrals, firm: meta?.firm ?? "", last: meta?.last ?? "" };
-    }).sort((a, b) => b.referrals - a.referrals);
+    }).sort((a, b) => b.referrals - a.referrals || ATTORNEYS.findIndex((x) => x.name === a.name) - ATTORNEYS.findIndex((x) => x.name === b.name));
   }, [list]);
 
   const filters = (
@@ -72,7 +70,7 @@ function useAnalytics() {
       {(spec || range !== "30") && <button type="button" className="btn btn-ghost" data-size="sm" onClick={() => setParams({}, { replace: true })}>Reset</button>}
     </div>
   );
-  return { list, attorneys, rangeLabel, filters, spec };
+  return { list, attorneys, rangeLabel, filters, spec, days };
 }
 
 function Empty({ title, text }: { title: string; text: string }) {
@@ -87,8 +85,9 @@ function Empty({ title, text }: { title: string; text: string }) {
   );
 }
 
-function Overview({ list, attorneys, rangeLabel }: ReturnType<typeof useAnalytics>) {
-  const navigate = useNavigate();
+function Overview({ list, attorneys, rangeLabel, days }: ReturnType<typeof useAnalytics>) {
+  const [params, setParams] = useSearchParams();
+  const open = (id: string) => { const n = new URLSearchParams(params); n.set("p", id); setParams(n, { replace: true }); };
   const o = list.reduce((a, p) => ({ completed: a.completed + p.outcomes.completed, scheduled: a.scheduled + p.outcomes.scheduled, noShow: a.noShow + p.outcomes.noShow + p.outcomes.cancelled }), { completed: 0, scheduled: 0, noShow: 0 });
   const refs = o.completed + o.scheduled + o.noShow;
   const multi = list.filter((p) => p.otherDirs > 0);
@@ -148,7 +147,7 @@ function Overview({ list, attorneys, rangeLabel }: ReturnType<typeof useAnalytic
 
       <div className="dn-two">
         <section className="v2-card dn-cd">
-          <div className="dn-h"><div><h3>Referrals over time</h3><p>Referrals received, in equal periods</p></div><span className="ov-count">{refs} referrals</span></div>
+          <div className="dn-h"><div><h3>Referrals over time</h3><p>Referrals received, in {days === 30 ? "3-day" : "equal"} periods</p></div><span className="ov-count">{refs} referrals</span></div>
           <div className="dn-chart" role="img" aria-label={`Referrals received per period, ${refs} in total`}>
             {series.map((b) => (
               <div className="dn-col" key={b.label}>
@@ -188,7 +187,7 @@ function Overview({ list, attorneys, rangeLabel }: ReturnType<typeof useAnalytic
             const t = total(p.outcomes);
             const top = p.byAttorney[0];
             return (
-              <div className="dn-rc dn-pp" key={p.id} role="link" tabIndex={0} style={{ cursor: "pointer" }} onClick={() => navigate(`/directory/analytics/providers?p=${p.id}`)} onKeyDown={(e) => e.key === "Enter" && navigate(`/directory/analytics/providers?p=${p.id}`)}>
+              <div className="dn-rc dn-pp" key={p.id} role="link" tabIndex={0} style={{ cursor: "pointer" }} onClick={() => open(p.id)} onKeyDown={(e) => e.key === "Enter" && open(p.id)}>
                 <span className="dn-who"><span className="avatar" data-size="sm" data-tone="brand">{initials(p.name)}</span><span className="dn-rt"><b>{p.name}</b><span>{p.specialty}</span></span></span>
                 {top ? <span className="dn-rt"><b>{top.attorney}</b><span>Top attorney · {top.referrals} referral{top.referrals === 1 ? "" : "s"}</span></span> : <span className="dn-rt"><span>No referrals to show</span></span>}
                 <span className="badge" data-tone={t ? "brand" : undefined}>{t}</span>
@@ -309,125 +308,12 @@ function ProviderDrawer({ p, rangeLabel, onClose }: { p: Provider; rangeLabel: s
   );
 }
 
-function ProvidersTab({ list }: ReturnType<typeof useAnalytics>) {
-  const [params, setParams] = useSearchParams();
-  const open = (id: string) => { const n = new URLSearchParams(params); n.set("p", id); setParams(n, { replace: true }); };
-  const refs = list.reduce((n, p) => n + total(p.outcomes), 0);
-  const ranked = [...list].sort((a, b) => total(b.outcomes) - total(a.outcomes));
-  if (!list.length) return <Empty title="No providers for this specialty" text="Choose another specialty or reset the filters." />;
-  return (
-    <>
-      <div className="an-top">
-        <p className="an-sum"><b>{refs}</b> referrals across <b>{list.length}</b> providers</p>
-        <div className="an-leg"><span><i className="an-c"></i>Completed</span><span><i className="an-s"></i>Scheduled</span><span><i className="an-n"></i>No-show</span></div>
-      </div>
-      <div className="table-card">
-        <div className="table-scroll" tabIndex={0} role="region" aria-label="Referrals by provider">
-          <table className="table">
-            <caption className="sr-only">Referrals by provider</caption>
-            <thead>
-              <tr><th scope="col"><Icon name="user" /> Provider</th><th scope="col"><Icon name="stethoscope" /> Specialty</th><th scope="col"><Icon name="users" /> Referrals</th><th scope="col"><Icon name="briefcase" /> Top referring attorney</th><th scope="col"><Icon name="activity" /> Appointment outcomes</th><th scope="col" className="col-actions"></th></tr>
-            </thead>
-            <tbody>
-              {ranked.map((p) => {
-                const t = total(p.outcomes);
-                const top = p.byAttorney[0];
-                return (
-                  <tr key={p.id} data-interactive="" tabIndex={0} onClick={() => open(p.id)} onKeyDown={(e) => e.key === "Enter" && open(p.id)} style={{ cursor: "pointer" }}>
-                    <td><div className="cell-primary"><span className="avatar" data-size="sm" data-tone="brand">{initials(p.name)}</span><span className="at-cell2"><span className="an-lnk">{p.name}</span><span className="cell-secondary">{p.clinic}</span></span></div></td>
-                    <td>{p.specialty}</td>
-                    <td><span className="badge" data-tone={t ? "brand" : undefined}>{t}</span></td>
-                    {top ? (
-                      <td><div className="cell-primary"><span className="avatar" data-size="sm" data-tone="brand">{initials(top.attorney)}</span><span className="at-cell2"><span>{top.attorney}</span><span className="cell-secondary">{top.referrals} referral{top.referrals === 1 ? "" : "s"}</span></span></div></td>
-                    ) : <td className="cell-secondary">—</td>}
-                    <td>{t ? <OutcomeBar o={p.outcomes} label={false} /> : <span className="an-dim">No appointments yet</span>}</td>
-                    <td className="hx-act"><button type="button" className="icon-btn btn-ghost" data-size="sm" aria-label={`Open ${p.name}`}><Icon name="chevron-right" /></button></td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </>
-  );
-}
-
-function AttorneysTab({ attorneys }: ReturnType<typeof useAnalytics>) {
-  const active = attorneys.length;
-  if (!active) return <Empty title="No attorney referrals in this range" text="Try a longer date range or another specialty." />;
-  return (
-    <>
-      <div className="an-top"><p className="an-sum"><b>{active}</b> of <b>{ATTORNEYS_TOTAL}</b> attorneys sent at least one referral to your directory in this range. <b>{ATTORNEYS_TOTAL - active}</b> did not.</p></div>
-      <div className="table-card">
-        <div className="table-scroll" tabIndex={0} role="region" aria-label="Attorney engagement">
-          <table className="table">
-            <caption className="sr-only">Attorney engagement</caption>
-            <thead><tr><th scope="col"><Icon name="briefcase" /> Attorney</th><th scope="col"><Icon name="users" /> Referrals sent</th><th scope="col"><Icon name="calendar" /> Last referral</th></tr></thead>
-            <tbody>
-              {attorneys.map((a) => (
-                <tr key={a.name}>
-                  <td><div className="cell-primary"><span className="avatar" data-size="sm" data-tone="brand">{initials(a.name)}</span><span className="at-cell2"><span>{a.name}</span><span className="cell-secondary">{a.firm}</span></span></div></td>
-                  <td><span className="badge" data-tone="brand">{a.referrals}</span></td>
-                  <td className="cell-secondary">{a.last}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-      <TotalsNote>Active attorney means at least one referral in the date range.</TotalsNote>
-    </>
-  );
-}
-
-function DirectoriesTab({ list }: ReturnType<typeof useAnalytics>) {
-  const multi = list.filter((p) => p.otherDirs > 0);
-  const y = multi.reduce((n, p) => n + total(p.outcomes), 0);
-  const all = y + multi.reduce((n, p) => n + p.otherDirRefs, 0);
-  if (!multi.length) return <Empty title="No provider is in another directory" text="When one of your providers is also listed in another directory, you can compare where their referrals came from here." />;
-  return (
-    <>
-      <div className="an-top">
-        <p className="an-sum"><b>{multi.length}</b> of your providers are also listed in other directories. <b>{pct(y, all)}%</b> of their referrals ({y} of {all}) came through yours.</p>
-        <div className="an-leg"><span><i className="an-s"></i>Through your directory</span><span><i className="an-o"></i>Through other directories</span></div>
-      </div>
-      <div className="table-card">
-        <div className="table-scroll" tabIndex={0} role="region" aria-label="Your directory and other directories">
-          <table className="table">
-            <caption className="sr-only">Your directory and other directories</caption>
-            <thead><tr><th scope="col"><Icon name="user" /> Provider</th><th scope="col"><Icon name="stethoscope" /> Specialty</th><th scope="col"><Icon name="users" /> Your directory</th><th scope="col"><Icon name="layout-grid" /> Other directories</th><th scope="col"><Icon name="trending-up" /> Share</th></tr></thead>
-            <tbody>
-              {multi.map((p) => {
-                const t = total(p.outcomes), a = t + p.otherDirRefs;
-                return (
-                  <tr key={p.id}>
-                    <td><div className="cell-primary"><span className="avatar" data-size="sm" data-tone="brand">{initials(p.name)}</span><span className="at-cell2"><span>{p.name}</span><span className="cell-secondary">{p.clinic}</span></span></div></td>
-                    <td>{p.specialty}</td>
-                    <td className="an-num"><b style={{ fontWeight: 500 }}>{t}</b></td>
-                    <td className="an-num">{p.otherDirRefs}</td>
-                    <td><div className="an-shr"><div className="an-bar"><i className="an-s" style={{ width: `${((t / (a || 1)) * 100).toFixed(1)}%` }}></i><i className="an-o" style={{ width: `${((p.otherDirRefs / (a || 1)) * 100).toFixed(1)}%` }}></i></div><span>{pct(t, a)}% through your directory</span></div></td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
-      <div className="pm-foot" style={{ marginTop: "var(--space-16)" }}><Icon name="info" /><span>Only providers listed in more than one directory are shown. Other directories are not named.</span></div>
-    </>
-  );
-}
-
 export default function Analytics() {
-  const { tab = "overview" } = useParams();
   const a = useAnalytics();
   const [params, setParams] = useSearchParams();
-  if (!TABS.some(([t]) => t === tab)) return <Navigate to="/directory/analytics" replace />;
   const keep = new URLSearchParams(params);
   keep.delete("p");
-  const qs = keep.toString() ? `?${keep}` : "";
-  const drawer = tab === "providers" ? a.list.find((p) => p.id === params.get("p")) : undefined;
+  const drawer = a.list.find((p) => p.id === params.get("p"));
 
   return (
     <>
@@ -439,19 +325,8 @@ export default function Analytics() {
           <div className="page-header" style={{ alignItems: "center" }}>
             <div><h1 className="page-title">Analytics &amp; Reporting</h1></div>
           </div>
-          <div className="an-tabs tab-row">
-            <div className="tabs" data-variant="underline" role="tablist" aria-label="Analytics">
-              {TABS.map(([t, l]) => (
-                <Link key={t} role="tab" className="tab" to={`/directory/analytics${t === "overview" ? "" : `/${t}`}${qs}`} aria-selected={tab === t}>{l}</Link>
-              ))}
-            </div>
-          </div>
           {a.filters}
-          {tab === "overview" && <Overview {...a} />}
-          {tab === "providers" && <ProvidersTab {...a} />}
-          {tab === "attorneys" && <AttorneysTab {...a} />}
-          {tab === "directories" && <DirectoriesTab {...a} />}
-          {tab === "providers" && <div style={{ marginTop: "var(--space-16)" }}><TotalsNote /></div>}
+          <Overview {...a} />
         </main>
       </DirectoryShell>
     </>
