@@ -168,7 +168,7 @@ export default function ProviderDetail() {
   return (
     <>
       <DesignStyles board="DM-13-Provider-overview" />
-      <DirectoryShell overlay={act.overlay}>
+      <DirectoryShell rail overlay={act.overlay}>
         <main className="page" style={{ padding: "var(--space-12)" }}>
           <h1 className="sr-only">Provider details</h1>
           <div className="pdw-xl">

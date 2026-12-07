@@ -223,7 +223,7 @@ export default function ImportProviders() {
   return (
     <>
       <DesignStyles board="DK-05-Import-preview" />
-      <DirectoryShell
+      <DirectoryShell rail
         overlay={
           <>
             {confirmCancel && (
