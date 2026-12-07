@@ -4,6 +4,7 @@ import { BrowserRouter } from "react-router-dom";
 import App from "./App";
 import { AuthProvider } from "./lib/auth-context";
 import { PatientsProvider } from "./lib/patients-context";
+import { DirectoryProvider } from "./lib/directory-context";
 import { IconSprite } from "./design/DesignStyles";
 import "./design/search-panel.css";
 import "./index.css";
@@ -14,7 +15,9 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
     <BrowserRouter>
       <AuthProvider>
         <PatientsProvider>
-          <App />
+          <DirectoryProvider>
+            <App />
+          </DirectoryProvider>
         </PatientsProvider>
       </AuthProvider>
     </BrowserRouter>

@@ -347,5 +347,60 @@
   "ds/sina/components/bundle.css",
   "revamp.css",
   "attorney-sync.css"
+ ],
+ "DM-01-Providers-list": [
+  "ds/sina/tokens.css",
+  "ds/sina/components/bundle.css",
+  "revamp.css",
+  "flows.css",
+  "attorney-sync.css"
+ ],
+ "DM-13-Provider-overview": [
+  "ds/sina/tokens.css",
+  "ds/sina/components/bundle.css",
+  "revamp.css",
+  "treatment.css",
+  "attorney-sync.css"
+ ],
+ "DK-05-Import-preview": [
+  "ds/sina/tokens.css",
+  "ds/sina/components/bundle.css",
+  "revamp.css",
+  "flows.css",
+  "treatment.css"
+ ],
+ "DN-13-Overview": [
+  "ds/sina/tokens.css",
+  "ds/sina/components/bundle.css",
+  "revamp.css",
+  "flows.css",
+  "attorney-sync.css"
+ ],
+ "DN-02-Provider-detail": [
+  "ds/sina/tokens.css",
+  "ds/sina/components/bundle.css",
+  "revamp.css",
+  "flows.css",
+  "attorney-sync.css"
+ ],
+ "DP-01-Notifications-alerts": [
+  "ds/sina/tokens.css",
+  "ds/sina/components/bundle.css",
+  "revamp.css",
+  "flows.css",
+  "attorney-sync.css"
+ ],
+ "DO-19-Settings-profile-lj1z": [
+  "ds/sina/tokens.css",
+  "ds/sina/components/bundle.css",
+  "revamp.css",
+  "flows.css",
+  "attorney-sync.css"
+ ],
+ "DO-06-Sign-in-4h56": [
+  "ds/sina/tokens.css",
+  "ds/sina/components/bundle.css",
+  "revamp.css",
+  "flows.css"
  ]
 }
