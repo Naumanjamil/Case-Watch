@@ -40,7 +40,7 @@ export function DirectoryShell({ children, overlay }: { children: React.ReactNod
   const initials = OWNER.name.split(" ").map((w) => w[0]).join("");
 
   return (
-    <div className="app" style={{ "--size-sidebar": "240px" } as React.CSSProperties}>
+    <div className="app" style={{ "--size-sidebar": "240px", "--size-page": "100%" } as React.CSSProperties}>
       <aside className="sidebar" aria-label="Sidebar">
         <input type="checkbox" id="cw-pin" className="sr-only" checked={pinned} onChange={(e) => togglePin(e.target.checked)} />
         <div className="cw-sb-top">
