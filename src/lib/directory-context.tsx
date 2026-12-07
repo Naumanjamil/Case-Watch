@@ -22,7 +22,7 @@ interface DirectoryValue {
   reset: () => void;
 }
 
-const KEY = "case-watch-directory-demo";
+const KEY = "case-watch-directory-demo-v2";
 const Ctx = createContext<DirectoryValue | null>(null);
 
 const slug = (s: string) => s.toLowerCase().replace(/^dr\.?\s+/, "").replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");

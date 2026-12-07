@@ -18,20 +18,22 @@ function NavItem({ to, icon, label, dot }: { to: string; icon: string; label: st
   );
 }
 
-const PIN_KEY = "cw-sidebar-open";
+/** Rail pages (provider detail, import) start collapsed, as in the design; the pin keeps them open. */
+const PIN_KEY = "cw-rail-pinned";
 function readPin() {
   try {
-    const v = localStorage.getItem(PIN_KEY);
-    return v == null ? true : v === "1";
+    return localStorage.getItem(PIN_KEY) === "1";
   } catch {
-    return true;
+    return false;
   }
 }
 
-/** The Directory Owner portal frame: Analytics, Providers and Notifications, with Settings in the footer. */
-export function DirectoryShell({ children, overlay }: { children: React.ReactNode; overlay?: React.ReactNode }) {
+/** The Directory Owner portal frame: Analytics & Reporting, Providers and Notifications, with Settings in the footer. */
+export function DirectoryShell({ children, overlay, rail = false }: { children: React.ReactNode; overlay?: React.ReactNode; rail?: boolean }) {
   const { logout } = useAuth();
-  const [pinned, setPinned] = useState(readPin);
+  const [railPinned, setPinned] = useState(readPin);
+  // List pages keep the sidebar open; only rail pages collapse.
+  const pinned = !rail || railPinned;
   const togglePin = (v: boolean) => {
     setPinned(v);
     try { localStorage.setItem(PIN_KEY, v ? "1" : "0"); } catch { /* storage unavailable */ }
@@ -40,20 +42,20 @@ export function DirectoryShell({ children, overlay }: { children: React.ReactNod
   const initials = OWNER.name.split(" ").map((w) => w[0]).join("");
 
   return (
-    <div className="app" style={{ "--size-sidebar": "240px" } as React.CSSProperties}>
+    <div className="app" data-cw-rail={rail ? "" : undefined} style={{ "--size-sidebar": "240px", "--size-page": "100%" } as React.CSSProperties}>
       <aside className="sidebar" aria-label="Sidebar">
-        <input type="checkbox" id="cw-pin" className="sr-only" checked={pinned} onChange={(e) => togglePin(e.target.checked)} />
+        <input type="checkbox" id="cw-pin" className="sr-only" checked={pinned} disabled={!rail} onChange={(e) => togglePin(e.target.checked)} />
         <div className="cw-sb-top">
           <span className="cw-sb-logo"><img src="/assets/logos/case-watch-logo.svg" alt="Case Watch" /></span>
-          <label htmlFor="cw-pin" className="icon-btn btn-ghost cw-pin" data-size="sm" aria-label={pinned ? "Collapse sidebar" : "Expand sidebar"} title={pinned ? "Collapse sidebar" : "Expand sidebar"}>
+          {rail && <label htmlFor="cw-pin" className="icon-btn btn-ghost cw-pin" data-size="sm" aria-label={pinned ? "Collapse sidebar" : "Keep sidebar open"} title={pinned ? "Collapse sidebar" : "Keep sidebar open"}>
             <Icon name="panel-left" />
-            <span className="cw-tip" role="tooltip">{pinned ? "Collapse sidebar" : "Expand sidebar"}</span>
-          </label>
+            <span className="cw-tip" role="tooltip">{pinned ? "Collapse sidebar" : "Keep sidebar open"}</span>
+          </label>}
         </div>
         <div>
           <div className="sidebar-label">Workspace</div>
           <nav className="sidebar-nav" aria-label="Workspace">
-            <NavItem to="/directory/analytics" icon="activity" label="Analytics" />
+            <NavItem to="/directory/analytics" icon="activity" label="Analytics & Reporting" />
             <NavItem to="/directory/providers" icon="building-2" label="Providers" />
             <NavItem to="/directory/notifications" icon="bell" label="Notifications" dot={unread} />
           </nav>
